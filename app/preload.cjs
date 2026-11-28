@@ -5,8 +5,7 @@ const initialData = ipcRenderer.sendSync("app.get-initial-info");
 contextBridge.exposeInMainWorld("NativeApp", {
   fetchInfo: () => ({
     isNative: true,
-    // The renderer reads the accent color palette from `theme`.
-    theme: initialData.colors,
+    theme: initialData.theme,
     os: initialData.os,
     version: [
       { name: "Client", v: initialData.app.version },
