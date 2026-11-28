@@ -22,6 +22,9 @@ export function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1000,
     height: 600,
+    // Below this size the site's top bar and sidebar overlap.
+    minWidth: 900,
+    minHeight: 600,
     titleBarStyle: "hidden",
     titleBarOverlay:
       os.platform() === "darwin"
