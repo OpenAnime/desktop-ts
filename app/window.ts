@@ -10,6 +10,7 @@ import os from "os";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 import config from "./config.js";
+import { attachContextMenu } from "./context-menu.js";
 import { consumeRendererThemeChange } from "./ipc.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -50,6 +51,7 @@ export function createWindow() {
     },
   });
 
+  attachContextMenu(mainWindow.webContents);
   mainWindow.loadURL(config.Servers.App);
 
   let themeDialog: Promise<void | Electron.MessageBoxReturnValue> | undefined;

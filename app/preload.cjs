@@ -21,6 +21,14 @@ contextBridge.exposeInMainWorld("NativeApp", {
   stopRPC: () => ipcRenderer.send("rpc.stop"),
   updateRPC: (activity) => ipcRenderer.send("rpc.update", activity),
   setTheme: (theme) => ipcRenderer.send("theme.set", theme),
+
+  // Used by the injected context menu (assets/page/context-menu.js).
+  isDev: initialData.isDev,
+  editAction: (action) => ipcRenderer.send("edit.action", action),
+  copyText: (text) => ipcRenderer.send("clipboard.write-text", text),
+  openExternal: (url) => ipcRenderer.send("shell.open-external", url),
+  inspectElement: (x, y) => ipcRenderer.send("devtools.inspect-element", x, y),
+
   // License keys were removed; keep these methods for renderer compatibility.
   clearKey: () => {},
   setKey: () => {},

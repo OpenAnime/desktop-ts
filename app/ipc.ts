@@ -29,6 +29,7 @@ export function registerIpcHandlers() {
         type: os.type(),
       },
       app: appObject,
+      isDev: !app.isPackaged,
     };
   });
 

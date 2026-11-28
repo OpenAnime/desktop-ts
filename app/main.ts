@@ -2,7 +2,7 @@ import { app } from "electron";
 import log from "electron-log";
 // @ts-expect-error -> In vite there are no types for the following line. Electron forge error
 import started from "electron-squirrel-startup";
-import { registerContextMenu } from "./context-menu.js";
+import { registerContextMenuIpc } from "./context-menu.js";
 import { registerIpcHandlers } from "./ipc.js";
 import { configureUpdater, registerUpdaterEvents } from "./updater.js";
 import { createWindow, hasMainWindow } from "./window.js";
@@ -28,12 +28,10 @@ log.info("App started");
 
 configureUpdater();
 registerIpcHandlers();
+registerContextMenuIpc();
 registerUpdaterEvents();
 
-app.on("ready", () => {
-  registerContextMenu();
-  createWindow();
-});
+app.on("ready", createWindow);
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") {
