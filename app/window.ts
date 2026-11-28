@@ -20,11 +20,12 @@ export function createWindow() {
     ? "#212121"
     : "#f2f2f2";
   mainWindow = new BrowserWindow({
-    width: 1000,
-    height: 600,
-    // Below this size the site's top bar and sidebar overlap.
+    width: 1200,
+    height: 720,
+    // Measured: below 625px tall the site's sidebar entries overlap, and below
+    // 900px wide the top bar starts dropping and crowding its icons.
     minWidth: 900,
-    minHeight: 600,
+    minHeight: 640,
     titleBarStyle: "hidden",
     titleBarOverlay:
       os.platform() === "darwin"
@@ -32,7 +33,9 @@ export function createWindow() {
         : {
             color: "#00000000",
             symbolColor: nativeTheme.shouldUseDarkColors ? "#fff" : "#000",
-            height: 20,
+            // Match the site's 48px top bar so the window controls line up
+            // with it and get a full-height hit area.
+            height: 48,
           },
 
     trafficLightPosition: { x: 16, y: 16 },
