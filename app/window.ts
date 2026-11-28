@@ -22,9 +22,10 @@ export function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 720,
-    // Measured: below 625px tall the site's sidebar entries overlap, and below
-    // 900px wide the top bar starts dropping and crowding its icons.
-    minWidth: 900,
+    // Measured: below 625px tall the site's sidebar entries overlap. The
+    // search box grows with the width and touches the notification icon at
+    // 900px; 1024px keeps ~29px between them (the icons are 8px apart).
+    minWidth: 1024,
     minHeight: 640,
     titleBarStyle: "hidden",
     titleBarOverlay:
