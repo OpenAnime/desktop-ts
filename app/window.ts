@@ -38,7 +38,8 @@ export function createWindow() {
     vibrancy: "window",
     webPreferences: {
       preload: join(__dirname, "preload.cjs"),
-      //contextIsolation: true,
+      contextIsolation: true,
+      nodeIntegration: false,
     },
   });
 

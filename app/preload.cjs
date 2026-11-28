@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld("NativeApp", {
   stopRPC: () => {},
   updateRPC: () => {},
   setTheme: (theme) => ipcRenderer.send("theme.set", theme),
-  clearKey: () => ipcRenderer.send("key.clear"),
-  setKey: (value) => ipcRenderer.send("key.set", value),
+  // License keys were removed; keep these methods for renderer compatibility.
+  clearKey: () => {},
+  setKey: () => {},
 });

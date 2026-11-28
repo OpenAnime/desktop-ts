@@ -1,4 +1,4 @@
-import { app, ipcMain, nativeTheme } from "electron";
+import { app, BrowserWindow, ipcMain, nativeTheme } from "electron";
 import log from "electron-log";
 import os from "os";
 import { getColors } from "./colors.js";
@@ -21,6 +21,7 @@ export function registerIpcHandlers() {
 
     event.returnValue = {
       colors,
+      theme: nativeTheme.themeSource,
       os: {
         platform: os.platform(),
         release: os.release(),
@@ -36,5 +37,9 @@ export function registerIpcHandlers() {
     rendererThemeChange = true;
     nativeTheme.themeSource = theme;
     log.info("Theme set to:", theme);
+  });
+
+  ipcMain.on("close", (event) => {
+    BrowserWindow.fromWebContents(event.sender)?.close();
   });
 }
