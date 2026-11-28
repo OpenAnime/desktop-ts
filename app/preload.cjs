@@ -18,10 +18,9 @@ contextBridge.exposeInMainWorld("NativeApp", {
   }),
 
   close: () => ipcRenderer.send("close"),
-  // RPC is disabled for now; keep these methods for renderer compatibility.
-  startRPC: () => {},
-  stopRPC: () => {},
-  updateRPC: () => {},
+  startRPC: () => ipcRenderer.send("rpc.start"),
+  stopRPC: () => ipcRenderer.send("rpc.stop"),
+  updateRPC: (activity) => ipcRenderer.send("rpc.update", activity),
   setTheme: (theme) => ipcRenderer.send("theme.set", theme),
   // License keys were removed; keep these methods for renderer compatibility.
   clearKey: () => {},

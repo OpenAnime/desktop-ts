@@ -42,7 +42,9 @@
   },
   "license": "GPL-3.0-only",
   "dependencies": {
+    "@xhayper/discord-rpc": "^1.5.1",
     "color": "^5.0.0",
+    "discord-api-types": "^0.38.55",
     "electron-context-menu": "^4.1.0",
     "electron-log": "^5.4.1",
     "electron-squirrel-startup": "^1.0.1"

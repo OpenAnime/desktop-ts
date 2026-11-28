@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, nativeTheme } from "electron";
 import log from "electron-log";
 import os from "os";
 import { getColors } from "./colors.js";
+import { startRPC, stopRPC, updateRPC } from "./RPC.js";
 import { Theme } from "./types.js";
 
 let rendererThemeChange = false;
@@ -41,4 +42,8 @@ export function registerIpcHandlers() {
   ipcMain.on("close", (event) => {
     BrowserWindow.fromWebContents(event.sender)?.close();
   });
+
+  ipcMain.on("rpc.start", () => startRPC());
+  ipcMain.on("rpc.stop", () => stopRPC());
+  ipcMain.on("rpc.update", (_event, activity: unknown) => updateRPC(activity));
 }
