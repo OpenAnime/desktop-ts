@@ -21,7 +21,6 @@ export function registerIpcHandlers() {
 
     event.returnValue = {
       colors,
-      theme: nativeTheme.themeSource,
       os: {
         platform: os.platform(),
         release: os.release(),
