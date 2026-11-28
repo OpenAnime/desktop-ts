@@ -27,11 +27,13 @@ log.initialize();
 log.info("App started");
 
 configureUpdater();
-registerContextMenu();
 registerIpcHandlers();
 registerUpdaterEvents();
 
-app.on("ready", createWindow);
+app.on("ready", () => {
+  registerContextMenu();
+  createWindow();
+});
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") {
