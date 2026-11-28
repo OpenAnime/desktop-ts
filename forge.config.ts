@@ -7,16 +7,19 @@ const env = rapidenv();
 
 env.load();
 
+// Packager treats each entry as a regex over the path relative to the project
+// root, so anchor them: an unanchored "/app" also drops dependency files such as
+// node_modules/discord-api-types/payloads/v10/application.js.
 const ignore = [
-  "/app",
-  "/forge.config.ts",
-  "/README.md",
-  "/tsconfig.json",
-  "/.gitignore",
-  "/.npmrc",
-  "/.env",
-  "/.env.example",
-  "/scripts",
+  /^\/app(\/|$)/,
+  /^\/forge\.config\.ts$/,
+  /^\/README\.md$/,
+  /^\/tsconfig\.json$/,
+  /^\/\.gitignore$/,
+  /^\/\.npmrc$/,
+  /^\/\.env$/,
+  /^\/\.env\.example$/,
+  /^\/scripts(\/|$)/,
 ];
 
 const config: ForgeConfig = {
