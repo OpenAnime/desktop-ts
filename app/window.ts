@@ -20,8 +20,13 @@ export function createWindow() {
     ? "#212121"
     : "#f2f2f2";
   mainWindow = new BrowserWindow({
-    width: 1000,
-    height: 600,
+    width: 1200,
+    height: 720,
+    // Measured: below 625px tall the site's sidebar entries overlap. The
+    // search box grows with the width and touches the notification icon at
+    // 900px; 1024px keeps ~29px between them (the icons are 8px apart).
+    minWidth: 1024,
+    minHeight: 640,
     titleBarStyle: "hidden",
     titleBarOverlay:
       os.platform() === "darwin"
@@ -29,7 +34,9 @@ export function createWindow() {
         : {
             color: "#00000000",
             symbolColor: nativeTheme.shouldUseDarkColors ? "#fff" : "#000",
-            height: 20,
+            // Match the site's 48px top bar so the window controls line up
+            // with it and get a full-height hit area.
+            height: 48,
           },
 
     trafficLightPosition: { x: 16, y: 16 },
@@ -82,6 +89,10 @@ export function createWindow() {
         });
     }
   });
+
+  // The draggable top bar is the site's header, so right-clicking it should
+  // not open the Windows system menu. Alt+Space still opens it.
+  mainWindow.on("system-context-menu", (event) => event.preventDefault());
 
   //mainWindow.maximize();
   mainWindow.on("closed", () => {
