@@ -1,0 +1,157 @@
+/* Mirrors fluent-svelte's MenuFlyout through the site's --fds-* tokens, so
+   the menu matches the library page's own context menu and follows theme
+   and accent changes. */
+
+.oa-cm {
+  position: fixed;
+  z-index: 10001;
+  overflow: hidden;
+}
+
+/* Blocks scrolling and outside presses while the menu is open. */
+.oa-cm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: transparent;
+}
+
+/* The site's own menu stays open (so its items can be forwarded) but hidden
+   while ours is shown. */
+html.oa-cm-hold-site-menu .context-menu-anchor {
+  visibility: hidden !important;
+}
+
+.oa-cm.is-settled {
+  overflow: visible;
+}
+
+.oa-cm-surface {
+  --oa-cm-offset: -50%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-inline-size: 120px;
+  max-inline-size: 320px;
+  margin: 0;
+  padding: 2px 0;
+  list-style: none;
+  outline: none;
+  color: var(--fds-text-primary);
+  font-family: var(--fds-font-family-text);
+  font-size: var(--fds-body-font-size, 14px);
+  border: 1px solid var(--fds-surface-stroke-flyout);
+  border-radius: var(--fds-overlay-corner-radius, 8px);
+  background-clip: border-box;
+  background-color: var(
+    --fds-acrylic-fallback-background-base,
+    var(--fds-solid-background-quarternary)
+  );
+  background-image: var(--fds-acrylic-noise-asset-alpha);
+  backdrop-filter: var(--fds-acrylic-fallback-filter);
+  animation:
+    oa-cm-open var(--fds-control-normal-duration, 250ms)
+      var(--fds-control-fast-out-slow-in-easing, cubic-bezier(0, 0, 0, 1)),
+    oa-cm-shadow var(--fds-control-fast-duration, 167ms)
+      var(--fds-control-fast-out-slow-in-easing, cubic-bezier(0, 0, 0, 1))
+      var(--fds-control-normal-duration, 250ms) forwards;
+}
+
+.oa-cm.opens-up .oa-cm-surface {
+  --oa-cm-offset: 50%;
+}
+
+@keyframes oa-cm-open {
+  from {
+    transform: translateY(var(--oa-cm-offset));
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes oa-cm-shadow {
+  from {
+    box-shadow: none;
+  }
+  to {
+    box-shadow: var(--fds-flyout-shadow);
+  }
+}
+
+.oa-cm-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  inline-size: calc(100% - 8px);
+  min-block-size: 28px;
+  margin: 2px 4px;
+  padding-inline: 12px;
+  border-radius: var(--fds-control-corner-radius, 4px);
+  background-color: var(--fds-subtle-fill-transparent, transparent);
+  color: inherit;
+  font-weight: 400;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+  outline: none;
+}
+
+.oa-cm-item:hover,
+.oa-cm-item:focus-visible,
+.oa-cm-item[aria-expanded="true"] {
+  background-color: var(--fds-subtle-fill-secondary);
+}
+
+.oa-cm-item:focus-visible {
+  box-shadow: var(--fds-focus-stroke);
+}
+
+.oa-cm-item:active {
+  background-color: var(--fds-subtle-fill-tertiary);
+}
+
+.oa-cm-item.critical {
+  color: var(--fds-system-critical);
+}
+
+.oa-cm-item[aria-disabled="true"] {
+  color: var(--fds-text-disabled);
+  background-color: transparent;
+  pointer-events: none;
+}
+
+.oa-cm-icon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-inline-end: 12px;
+  fill: currentColor;
+}
+
+.oa-cm-arrow {
+  flex: none;
+  box-sizing: content-box;
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline-start: auto;
+  padding-inline-start: 24px;
+  fill: currentColor;
+}
+
+.oa-cm-divider {
+  inline-size: 100%;
+  block-size: 1px;
+  margin-block: 2px;
+  border: none;
+  border-block-start: 1px solid var(--fds-divider-stroke-default);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oa-cm-surface {
+    animation: none;
+    box-shadow: var(--fds-flyout-shadow);
+  }
+}
