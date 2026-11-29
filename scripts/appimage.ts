@@ -53,10 +53,11 @@ export async function createAppImage({
   // 3. Create the .desktop entry
   const desktopContent = `[Desktop Entry]
 Name=${appName}
-Exec=${executableName}
+Exec=${executableName} %u
 Icon=${executableName}
 Type=Application
 Categories=AudioVideo;Player;
+MimeType=x-scheme-handler/openanime;
 Terminal=false
 `;
   fs.writeFileSync(

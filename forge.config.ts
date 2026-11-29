@@ -30,6 +30,9 @@ const config: ForgeConfig = {
     icon: "assets/icon",
     extraResource: "unpacked",
     ignore,
+    // macOS: register openanime:// in Info.plist (Windows registers it at
+    // runtime, Linux through the desktop entry).
+    protocols: [{ name: "OpenAnime", schemes: ["openanime"] }],
   },
   hooks: {
     postPackage: async (forgeConfig, packageResult) => {
@@ -122,6 +125,7 @@ const config: ForgeConfig = {
           name: "openanime",
           productName: "OpenAnime",
           categories: ["AudioVideo", "Player"],
+          mimeType: ["x-scheme-handler/openanime"],
         },
       },
     },
