@@ -90,6 +90,10 @@ export function createWindow() {
     }
   });
 
+  // The draggable top bar is the site's header, so right-clicking it should
+  // not open the Windows system menu. Alt+Space still opens it.
+  mainWindow.on("system-context-menu", (event) => event.preventDefault());
+
   //mainWindow.maximize();
   mainWindow.on("closed", () => {
     mainWindow = null;
