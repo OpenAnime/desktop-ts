@@ -1,16 +1,10 @@
-import {
-  app,
-  autoUpdater,
-  BrowserWindow,
-  dialog,
-  nativeTheme,
-  shell,
-} from "electron";
+import { app, autoUpdater, BrowserWindow, dialog, nativeTheme } from "electron";
 import os from "os";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 import config from "./config.js";
 import { consumeRendererThemeChange } from "./ipc.js";
+import { isAppUrl, isWebUrl, openExternalLink, recoverExternalUrl } from "./links.js";
 import { loadWindowState, trackWindowState } from "./window-state.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -21,25 +15,6 @@ let mainWindow: BrowserWindow | null = null;
 // 1024px keeps ~29px between them (the icons are 8px apart).
 const MIN_SIZE = { width: 1024, height: 640 };
 const DEFAULT_SIZE = { width: 1200, height: 720 };
-
-const appHost = new URL(config.Servers.App).hostname;
-
-// The window only ever shows the site (and its subdomains): other pages
-// would get access to the NativeApp bridge.
-function isAppUrl(url: string) {
-  try {
-    const { protocol, hostname } = new URL(url);
-    return protocol === "https:" && (hostname === appHost || hostname.endsWith(`.${appHost}`));
-  } catch {
-    return false;
-  }
-}
-
-// Only web links are handed to the OS; file:, ms-settings: and other
-// schemes could open local files or programs.
-function isWebUrl(url: string) {
-  return /^https?:\/\//i.test(url);
-}
 
 export function createWindow(initialUrl: string = config.Servers.App) {
   const backgroundColor = nativeTheme.shouldUseDarkColors
@@ -125,15 +100,21 @@ export function createWindow(initialUrl: string = config.Servers.App) {
     mainWindow = null;
   });
 
+  // "Open in new tab" links: the site's own pages (e.g. an uploader's
+  // profile) open in the app, everything else outside it.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (isWebUrl(url)) void shell.openExternal(url);
+    const external = recoverExternalUrl(url);
+    if (external) openExternalLink(external);
+    else if (isAppUrl(url)) openAppUrl(url);
+    else if (isWebUrl(url)) openExternalLink(url);
     return { action: "deny" };
   });
 
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (isAppUrl(url)) return;
+    const external = recoverExternalUrl(url);
+    if (isAppUrl(url) && !external) return;
     event.preventDefault();
-    if (isWebUrl(url)) void shell.openExternal(url);
+    openExternalLink(external ?? url);
   });
 
   if (os.platform() === "linux") {
