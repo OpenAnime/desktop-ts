@@ -26,6 +26,11 @@ jobs:
           - os: macos-latest
             platform: darwin
             arch: arm64
+          # Intel Macs. Cross-built on the Apple Silicon runner; the app has
+          # no native modules.
+          - os: macos-latest
+            platform: darwin
+            arch: x64
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -87,7 +92,9 @@ jobs:
       - name: Flatten Artifact Directory
         run: |
           mkdir -p release-files
-          find dist-artifacts -type f \( -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" -o -name "*.exe" -o -name "*.dmg" \) -exec cp {} release-files/ \;
+          # *.nupkg and RELEASES are what Squirrel on Windows downloads to
+          # update; without them the update server reports no update.
+          find dist-artifacts -type f \( -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" -o -name "*.exe" -o -name "*.dmg" -o -name "*.nupkg" -o -name "RELEASES" \) -exec cp {} release-files/ \;
           ls -la release-files/
 
       - name: Create GitHub Release
