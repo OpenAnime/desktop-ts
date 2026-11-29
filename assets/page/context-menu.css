@@ -4,8 +4,22 @@
 
 .oa-cm {
   position: fixed;
-  z-index: 10000;
+  z-index: 10001;
   overflow: hidden;
+}
+
+/* Blocks scrolling and outside presses while the menu is open. */
+.oa-cm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: transparent;
+}
+
+/* The site's own menu stays open (so its items can be forwarded) but hidden
+   while ours is shown. */
+html.oa-cm-hold-site-menu .context-menu-anchor {
+  visibility: hidden !important;
 }
 
 .oa-cm.is-settled {
@@ -97,6 +111,10 @@
 
 .oa-cm-item:active {
   background-color: var(--fds-subtle-fill-tertiary);
+}
+
+.oa-cm-item.critical {
+  color: var(--fds-system-critical);
 }
 
 .oa-cm-item[aria-disabled="true"] {

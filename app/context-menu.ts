@@ -1,4 +1,4 @@
-import { app, clipboard, ipcMain, shell, type WebContents } from "electron";
+import { clipboard, ipcMain, shell, type WebContents } from "electron";
 import log from "electron-log";
 import { readFileSync } from "fs";
 import { dirname, join } from "path";
@@ -39,10 +39,5 @@ export function registerContextMenuIpc() {
     if (typeof url === "string" && /^https?:\/\//i.test(url)) {
       void shell.openExternal(url);
     }
-  });
-
-  ipcMain.on("devtools.inspect-element", (event, x: unknown, y: unknown) => {
-    if (app.isPackaged || typeof x !== "number" || typeof y !== "number") return;
-    event.sender.inspectElement(Math.round(x), Math.round(y));
   });
 }

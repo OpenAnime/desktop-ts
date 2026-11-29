@@ -66,7 +66,6 @@
     copy: "Kopyala",
     paste: "Yapıştır",
     selectAll: "Tümünü seç",
-    inspect: "Öğeyi incele",
     linkCopied: "Bağlantı kopyalandı",
     favAdded: "Favorilere eklendi",
     favRemoved: "Favorilerden kaldırıldı",
@@ -208,14 +207,14 @@
       if (anime) {
         if (anime.episode) {
           items.push(
-            { label: T.watch, icon: "play", run: () => link.click() },
+            { key: "watch", label: T.watch, icon: "play", run: () => link.click() },
             { label: T.goAnime, icon: "open", run: () => navigate(`/anime/${anime.slug}`) },
           );
         } else {
           items.push({ label: T.open, icon: "open", run: () => link.click() });
         }
         if (token()) items.push({ divider: true }, playlistSection(anime.slug));
-        items.push({ divider: true }, { label: T.copyLink, icon: "link", run: () => copyLink(shareUrl) });
+        items.push({ divider: true }, { key: "copyLink", label: T.copyLink, icon: "link", run: () => copyLink(shareUrl) });
       } else if (url.origin === location.origin) {
         items.push(
           { label: T.open, icon: "open", run: () => link.click() },
@@ -304,6 +303,8 @@
   const SVG_NS = "http://www.w3.org/2000/svg";
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let root = null;
+  let backdrop = null;
+  let pendingOpen = 0;
   let submenu = null;
   let restoreFocus = null;
 
@@ -333,8 +334,17 @@
     const checkable = typeof item.checked === "boolean";
     li.setAttribute("role", checkable ? "menuitemcheckbox" : "menuitem");
     if (checkable) li.setAttribute("aria-checked", String(item.checked));
-    li.appendChild(icon(checkable ? (item.checked ? "check" : null) : item.icon));
+    if (item.svg) {
+      // Item proxied from the site's own menu: reuse its icon.
+      const svg = item.svg.cloneNode(true);
+      svg.setAttribute("class", "oa-cm-icon");
+      svg.setAttribute("aria-hidden", "true");
+      li.appendChild(svg);
+    } else {
+      li.appendChild(icon(checkable ? (item.checked ? "check" : null) : item.icon));
+    }
     li.appendChild(document.createTextNode(item.label));
+    if (item.critical) li.classList.add("critical");
     if (item.disabled) li.setAttribute("aria-disabled", "true");
 
     if (item.submenu) {
@@ -348,8 +358,10 @@
     } else {
       li.addEventListener("click", () => {
         if (item.disabled) return;
-        closeAll();
+        // Run first: proxied site items must be clicked before closeAll()
+        // dismisses the hidden site menu that owns them.
         item.run?.();
+        closeAll();
       });
       if (level === 0) li.addEventListener("mouseenter", closeSubmenu);
     }
@@ -438,9 +450,31 @@
     reposition();
   }
 
+  // A transparent layer under the menu, like the site's own flyouts: it keeps
+  // the page (wheel and scrollbar dragging) from scrolling while the menu is
+  // open, and a press anywhere outside closes the menu. A right press closes
+  // it first, so the following contextmenu event reaches the element below.
+  function createBackdrop() {
+    const layer = document.createElement("div");
+    layer.className = "oa-cm-backdrop";
+    layer.addEventListener("pointerdown", closeAll);
+    layer.addEventListener("wheel", (event) => event.preventDefault(), { passive: false });
+    layer.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      closeAll();
+    });
+    return layer;
+  }
+
+  // Callers close any previous menu first (see the contextmenu listener).
   function openMenu(items, x, y) {
-    closeAll();
+    // Never leave an orphaned layer behind: it would block the whole page.
+    closeSubmenu();
+    backdrop?.remove();
+    root?.remove();
     restoreFocus = document.activeElement;
+    backdrop = createBackdrop();
+    document.body.appendChild(backdrop);
     root = renderSurface(items, 0);
     document.body.appendChild(root);
     place(root, x, y);
@@ -467,12 +501,87 @@
   }
 
   function closeAll() {
+    pendingOpen++; // Cancel a menu that is still waiting for the site's items.
     closeSubmenu();
+    releaseSiteMenu();
+    backdrop?.remove();
+    backdrop = null;
     if (!root) return;
     root.remove();
     root = null;
     if (restoreFocus && restoreFocus.isConnected) restoreFocus.focus?.({ preventScroll: true });
     restoreFocus = null;
+  }
+
+  // ------------------------------------------------- site's own menus
+
+  // Some cards (continue watching, explore, playlists) already have a menu
+  // from the site. It is opened as usual but kept invisible; its page
+  // specific items are shown in our menu and forward clicks to the original
+  // ones, so the site updates its own UI (e.g. removes the card).
+  const SITE_DUPLICATES = new Set(["Sayfaya git", "Oynatma listesine kaydet"]);
+  const SITE_REPLACES = { "Devam et": "watch" };
+  let siteMenuHeld = false;
+  let releaseToken = 0;
+
+  function holdSiteMenu() {
+    siteMenuHeld = true;
+    releaseToken++;
+    document.documentElement.classList.add("oa-cm-hold-site-menu");
+  }
+
+  function releaseSiteMenu() {
+    if (!siteMenuHeld) return;
+    siteMenuHeld = false;
+    // The site closes its menu on any mousedown outside of it.
+    if (document.querySelector(".context-menu-anchor")) {
+      document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    }
+    const token = ++releaseToken;
+    let frames = 0;
+    const reveal = () => {
+      if (token !== releaseToken) return;
+      if (document.querySelector(".context-menu-anchor") && ++frames < 60) {
+        requestAnimationFrame(reveal);
+      } else {
+        document.documentElement.classList.remove("oa-cm-hold-site-menu");
+      }
+    };
+    reveal();
+  }
+
+  function readSiteMenu() {
+    const anchors = document.querySelectorAll(".context-menu-anchor");
+    const anchor = anchors[anchors.length - 1];
+    if (!anchor) return [];
+    return [...anchor.querySelectorAll("li.menu-flyout-item")].map((li) => ({
+      li,
+      label: li.textContent.trim(),
+      svg: li.querySelector(":scope > svg"),
+      critical: (li.getAttribute("style") || "").includes("critical"),
+      hasSubmenu: !!li.querySelector(".menu-flyout-item-arrow"),
+    }));
+  }
+
+  function mergeSiteItems(items, siteItems) {
+    const extras = [];
+    const critical = [];
+    for (const site of siteItems) {
+      if (!site.label || site.hasSubmenu || SITE_DUPLICATES.has(site.label)) continue;
+      const proxy = {
+        label: site.label,
+        svg: site.svg,
+        critical: site.critical,
+        run: () => site.li.click(),
+      };
+      const replaced = items.findIndex((i) => i.key && i.key === SITE_REPLACES[site.label]);
+      if (replaced >= 0) items[replaced] = { ...proxy, svg: null, icon: items[replaced].icon };
+      else (site.critical ? critical : extras).push(proxy);
+    }
+    const copyIndex = items.findIndex((i) => i.key === "copyLink");
+    if (extras.length) items.splice(copyIndex >= 0 ? copyIndex : items.length, 0, ...extras);
+    if (critical.length) items.push({ divider: true }, ...critical);
+    return items;
   }
 
   function onKeyDown(event) {
@@ -524,6 +633,10 @@
       case "Tab":
         closeAll();
         break;
+      case "PageUp":
+      case "PageDown":
+        // Keep the page still while the menu has focus.
+        break;
       default:
         return;
     }
@@ -533,37 +646,59 @@
 
   // -------------------------------------------------------------- events
 
-  window.addEventListener("contextmenu", (event) => {
-    if (event.defaultPrevented) {
+  // Capture phase: decide before the site's own handlers run.
+  window.addEventListener(
+    "contextmenu",
+    (event) => {
+      const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+      if (!target) return;
+      if (target.closest(".oa-cm")) {
+        event.preventDefault();
+        return;
+      }
       closeAll();
-      return;
-    }
-    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
-    if (!target || target.closest(".oa-cm")) {
-      event.preventDefault();
-      return;
-    }
-    const items = buildItems(target);
-    if (native.isDev) {
-      items.push({ divider: true }, {
-        label: T.inspect,
-        icon: "code",
-        run: () => native.inspectElement(event.clientX, event.clientY),
-      });
-    }
-    if (!items.some((i) => !i.divider)) {
-      closeAll();
-      return;
-    }
-    event.preventDefault();
-    openMenu(items, event.clientX, event.clientY);
-  });
 
-  const closeOnOutside = (event) => {
-    if (root && !event.target.closest?.(".oa-cm")) closeAll();
-  };
-  window.addEventListener("pointerdown", closeOnOutside, true);
-  window.addEventListener("wheel", closeOnOutside, { capture: true, passive: true });
+      const items = buildItems(target);
+      const { clientX: x, clientY: y } = event;
+      const siteWrapped = !!target.closest(".context-menu-wrapper");
+      const isAnimeCard = items.some((i) => i.async);
+
+      if (siteWrapped && !isAnimeCard) return; // The site's menu handles it.
+      if (!items.some((i) => !i.divider)) return;
+
+      if (siteWrapped) {
+        // Let the site open its menu (hidden), then build ours from both.
+        // Its items render a few frames later, so wait for them briefly.
+        holdSiteMenu();
+        const request = ++pendingOpen;
+        let frames = 0;
+        const open = () => {
+          if (request !== pendingOpen) return; // Superseded or closed meanwhile.
+          const siteItems = readSiteMenu();
+          if (!siteItems.length && ++frames < 10) return requestAnimationFrame(open);
+          openMenu(mergeSiteItems(items, siteItems), x, y);
+        };
+        requestAnimationFrame(open);
+        return;
+      }
+      event.preventDefault();
+      openMenu(items, x, y);
+    },
+    true,
+  );
+
+  // The site closes its menus on a mousedown outside them unless the event
+  // is defaultPrevented. Window capture runs before the site's document
+  // listener, so presses inside our menu keep the hidden site menu (whose
+  // items we forward to) alive until the click lands.
+  window.addEventListener(
+    "mousedown",
+    (event) => {
+      if (event.target.closest?.(".oa-cm")) event.preventDefault();
+    },
+    true,
+  );
+
   window.addEventListener("resize", closeAll);
   window.addEventListener("blur", closeAll);
   window.addEventListener("popstate", closeAll);
