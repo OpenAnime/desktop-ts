@@ -231,6 +231,16 @@
       items.push({ label: T.copy, icon: "copy", run: () => native.editAction("copy") });
     }
 
+    // Kept from the previous native menu: "???" for selections containing
+    // "uras", including text selected inside a field.
+    const fieldSelection =
+      editable && "selectionStart" in editable && editable.selectionStart !== null
+        ? editable.value.slice(editable.selectionStart, editable.selectionEnd)
+        : "";
+    if (`${selection} ${fieldSelection}`.includes("uras")) {
+      items.unshift({ label: "???", run: () => native.openEasterEgg() }, { divider: true });
+    }
+
     return items;
   }
 

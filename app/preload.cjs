@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld("NativeApp", {
   editAction: (action) => ipcRenderer.send("edit.action", action),
   copyText: (text) => ipcRenderer.send("clipboard.write-text", text),
   openExternal: (url) => ipcRenderer.send("shell.open-external", url),
+  openEasterEgg: () => ipcRenderer.send("easter-egg.open"),
 
   // License keys were removed; keep these methods for renderer compatibility.
   clearKey: () => {},
