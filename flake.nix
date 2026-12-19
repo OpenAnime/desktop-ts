@@ -11,7 +11,7 @@
 
       openanime = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
         pname = "openanime";
-        version = "2.2.0";
+        version = "2.3.0";
 
         src = pkgs.lib.cleanSourceWith {
           src = ./.;
@@ -28,7 +28,7 @@
 
         yarnOfflineCache = pkgs.fetchYarnDeps {
           yarnLock = "${finalAttrs.src}/yarn.lock";
-          hash = "sha256-Cgf3kugJb3xmxLXnpCv4UC6SLuhNc4omVn+TyMudWmM=";
+          hash = "sha256-NusBpLeeIUriYSLpXy94h6uiUrLrFTvtPa3k6ihGDY0=";
         };
 
         nativeBuildInputs = with pkgs; [
